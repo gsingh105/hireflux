@@ -1,9 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
   output   = "../src/generated/prisma"
@@ -24,6 +21,7 @@ model User {
   updatedAt     DateTime  @default(now()) @updatedAt
   sessions      Session[]
   accounts      Account[]
+  jobs          Job[]
 
   @@unique([email])
   @@map("user")
@@ -72,4 +70,62 @@ model Verification {
   updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("verification")
+}
+
+model Job {
+  id              String      @id @default(cuid())
+  title           String
+  description     String      @db.Text
+  requirements    String      @db.Text
+  location        String?
+  employmentType  String      @default("full-time")
+  salaryRange     String?
+  status          String      @default("active") // active, closed, draft
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  userId          String
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  candidates      Candidate[]
+
+  @@map("job")
+}
+
+model Candidate {
+  id              String      @id @default(cuid())
+  name            String
+  email           String
+  phone           String
+  resumeUrl       String?
+  experience      String?
+  education       String?
+  skills          String?     @db.Text
+  status          String      @default("applied") // applied, screening, interview_scheduled, interviewed, selected, rejected
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  jobId           String
+  job             Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  interviews      Interview[]
+
+  @@map("candidate")
+}
+
+model Interview {
+  id                String    @id @default(cuid())
+  candidateId       String
+  candidate         Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  scheduledAt       DateTime?
+  duration          Int?      // in minutes
+  vapiCallId        String?   @unique
+  vapiCallStatus    String?   // initiated, in-progress, completed, failed
+  transcript        String?   @db.Text
+  summary           String?   @db.Text
+  aiAnalysis        String?   @db.Text
+  score             Float?
+  recommendation    String?   @db.Text
+  reportGenerated   Boolean   @default(false)
+  reportUrl         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("interview")
 }
